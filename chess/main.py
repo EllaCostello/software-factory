@@ -1,6 +1,16 @@
 FILES = "abcdefgh"
 EMPTY = "."
 
+# ANSI background colours for chess squares.
+LIGHT_SQUARE = "\033[48;5;250m"
+DARK_SQUARE = "\033[48;5;238m"
+
+# ANSI foreground colours for the two players.
+WHITE_PIECE = "\033[38;5;27m"
+BLACK_PIECE = "\033[38;5;196m"
+
+RESET = "\033[0m"
+
 
 class ChessBoard:
     def __init__(self):
@@ -41,10 +51,24 @@ class ChessBoard:
         return 8 - int(square[1]), FILES.index(square[0])
 
     def __str__(self):
-        rows = [
-            f"{8 - row_index} {' '.join(row)}"
-            for row_index, row in enumerate(self.squares)
-        ]
+        rows = []
+        for row_index, row in enumerate(self.squares):
+            cells = []
+            for column_index, piece in enumerate(row):
+                background = (
+                    LIGHT_SQUARE
+                    if (row_index + column_index) % 2 == 0
+                    else DARK_SQUARE
+                )
+                if piece == EMPTY:
+                    text_colour = ""
+                elif piece.isupper():
+                    text_colour = WHITE_PIECE
+                else:
+                    text_colour = BLACK_PIECE
+                cells.append(f"{background}{text_colour}{piece}{RESET}")
+
+            rows.append(f"{8 - row_index} {' '.join(cells)}")
         return "\n".join([*rows, "  " + " ".join(FILES)])
 
 

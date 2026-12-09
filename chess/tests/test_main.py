@@ -1,4 +1,21 @@
-from chess.main import ChessBoard, play
+import re
+
+from chess.main import (
+    BLACK_PIECE,
+    DARK_SQUARE,
+    LIGHT_SQUARE,
+    RESET,
+    WHITE_PIECE,
+    ChessBoard,
+    play,
+)
+
+
+ANSI_ESCAPE = re.compile(r"\033\[[0-9;]*m")
+
+
+def strip_ansi(text):
+    return ANSI_ESCAPE.sub("", text)
 
 
 def test_board_starts_with_32_pieces_and_white_at_bottom():
@@ -46,7 +63,20 @@ def test_cli_prints_updated_board_after_move(monkeypatch, capsys):
 
     play()
 
-    output = capsys.readouterr().out
+    output = strip_ansi(capsys.readouterr().out)
     assert "4 . . . . P . . ." in output
     assert prompts[0].startswith("White to move")
     assert prompts[1].startswith("Black to move")
+
+
+def test_board_uses_different_square_and_piece_colours():
+    board = ChessBoard()
+
+    output = str(board)
+
+    assert LIGHT_SQUARE in output
+    assert DARK_SQUARE in output
+    assert WHITE_PIECE in output
+    assert BLACK_PIECE in output
+    assert RESET in output
+    assert strip_ansi(output).splitlines()[0].startswith("8 r ")
