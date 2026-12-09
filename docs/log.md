@@ -11,3 +11,11 @@
 (One entry per task: issue, worked on the first run?, questions asked, where I stepped in, AI credits, minutes.)
 
 - #3 Chessboard: worked on the first run, yes. Agent questions: none. I stepped in by editing the AI spec by hand and approving tool prompts. AI credits: 0.86. About 5 minutes for the agent, about 10 for review and the PR.
+
+- #5 Board style: did not work on the first run, one revision needed. Agent questions: none. I stepped in three times:
+  1. The AI spec turned the task into a second chessboard, with a criterion that cannot be checked and two irrelevant questions. I rewrote it by hand before approving.
+  2. The agent edited one existing test (the CLI output test now strips colour codes before comparing). The assertions are unchanged, so I accepted it.
+  3. The first colours had no contrast and looked different depending on the square. I sent it back once, and white pieces are now blue and black pieces red.
+  AI credits: 0.77 + 0.61 = 1.38. Agent time: 3 + 2 = 5 minutes.
+
+
