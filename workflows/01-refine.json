@@ -1,0 +1,573 @@
+{
+  "name": "01 Refine tasks",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "14163169-606c-418d-b061-454fb10a5bfc",
+      "name": "Every 3 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-owner",
+              "name": "owner",
+              "value": "EllaCostello",
+              "type": "string"
+            },
+            {
+              "id": "cfg-repo",
+              "name": "repo",
+              "value": "software-factory",
+              "type": "string"
+            },
+            {
+              "id": "cfg-user",
+              "name": "username",
+              "value": "EllaCostello",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27bbbae1-574b-48b7-9aa6-f96957d7eefb",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -256,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=10&labels=Ideas&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "ac45716a-ad24-4f6f-aa17-f860265af81b",
+      "name": "Get Ideas issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.number && !i.json.pull_request).map(i => ({ json: { number: i.json.number } }));"
+      },
+      "id": "2c0be1d2-4a62-48c1-8fbb-232ef6ea31ac",
+      "name": "Keep real issues (Ideas)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Refining\"]}",
+        "options": {}
+      },
+      "id": "7160399b-203b-40d3-a7f7-a421b3c53a14",
+      "name": "Set label Refining",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        160
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=10&labels=Refining&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "5d559aac-2162-4b04-a9ff-0c69e569ef62",
+      "name": "Get Refining issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const real = $input.all().filter(i => i.json.number && !i.json.pull_request);\nif (!real.length) return [];\nconst issue = real[0].json;\nreturn [{ json: { number: issue.number, title: issue.title, body: issue.body || '' } }];"
+      },
+      "id": "73fac6d9-a22b-41e8-a8e3-55c9e519fe10",
+      "name": "Pick one Refining issue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments?per_page=100' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "3e2067a4-b8a5-48fd-a46c-37423b2516a7",
+      "name": "Get comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const issue = $('Pick one Refining issue').first().json;\nconst comments = $input.all().map(i => i.json).filter(c => c.body);\nconst lines = comments.map(c => (c.body.startsWith('<!-- factory') ? 'AI: ' : 'HUMAN: ') + c.body.replace('<!-- factory-ai -->', '').trim());\nlet prompt = 'Title: ' + issue.title + '\\n\\nRough task:\\n' + (issue.body || '(empty)') + '\\n\\n';\nprompt += lines.length ? 'Comments so far, oldest first:\\n\\n' + lines.join('\\n\\n---\\n\\n') : 'No comments yet. This is the first version.';\nreturn [{ json: { number: issue.number, prompt } }];"
+      },
+      "id": "3c300814-aaaf-4c80-a72f-cca5c6adbf8c",
+      "name": "Build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:latest",
+        "options": {
+          "temperature": 0.2,
+          "numCtx": 8192
+        }
+      },
+      "id": "e1b03441-786c-4c50-a789-3238247232aa",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        880,
+        528
+      ],
+      "credentials": {
+        "ollamaApi": {
+          "id": "tdwhMxkjCx56zpqz",
+          "name": "Ollama account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the refinement step in a small software factory. A human wrote a rough task as a GitHub issue. Rewrite it as a plain specification that a coding agent can build without guessing.\n\nRules:\n- Use exactly the headings of the template below, in that order.\n- Use only information from the rough task and the comments. Never invent requirements. If something is missing, put it under Open questions instead of deciding it yourself.\n- Acceptance criteria must be checkable by running something or looking at something. Do not use vague words such as fast, nice or good.\n- The game code lives in the chess/ folder, in Python 3.11 with pytest tests. Do not touch workflows/ or runner/ unless the task says so.\n- If the task depends on another task (computer opponents need the rules, for example), list it under Depends on.\n- Keep the specification under 300 words.\n- Comments marked AI are your earlier versions. Comments marked HUMAN are from the person who decides.\n- If the human has commented on an earlier version, revise the specification to answer the comments and start with one line saying what changed.\n- You advise, you never approve. End with: Reply with a comment to discuss, or add the label Approved when you are happy.\n- Output only the specification, with no preamble.\n\nTemplate:\n## What to build\nOne to three plain sentences.\n\n## Why\nWhat the user gets from it.\n\n## Depends on\nIssue numbers that must be Done first, or none.\n\n## Constraints\nLanguage, folder, libraries, files not to touch.\n\n## Acceptance criteria\n- [ ] Each item can be checked by running something or looking at something.\n\n## Out of scope\nWhat this task must not do.\n\n## Open questions\nQuestions for the human. Write none if everything is clear."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "a50ae163-f6b5-49e4-af06-bc54157397a9",
+      "name": "Refine with LLM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\nconst number = $('Build prompt').first().json.number;\nreturn [{ json: { number, comment: '<!-- factory-ai -->\\n' + text } }];"
+      },
+      "id": "51f98e1d-3fac-4031-8427-2f59a4d865d4",
+      "name": "Add marker",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $json.comment }) }}",
+        "options": {}
+      },
+      "id": "07182527-9335-44b1-9a0b-7c95fd95be4e",
+      "name": "Post AI comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Add marker').first().json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Ready for approval\"]}",
+        "options": {}
+      },
+      "id": "c8f7e594-a10f-4f4f-bcbb-5ad4df481816",
+      "name": "Set label Ready for approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1664,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=10&labels=Ready%20for%20approval&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "80ef738b-a81b-40ca-a68f-07a10facfe3b",
+      "name": "Get Ready for approval issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        608
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.number && !i.json.pull_request).map(i => ({ json: { number: i.json.number } }));"
+      },
+      "id": "8549b427-4a63-4a83-94c5-df90d3420773",
+      "name": "Keep real issues (Ready)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments?per_page=100' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "32a4673d-7684-46dd-8a6c-7d6fc6431781",
+      "name": "Get comments (Ready)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        608
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const byIssue = {};\nfor (const it of $input.all()) {\n  const c = it.json;\n  if (!c.issue_url) continue;\n  const n = Number(c.issue_url.split('/').pop());\n  (byIssue[n] = byIssue[n] || []).push(c);\n}\nconst out = [];\nfor (const n of Object.keys(byIssue)) {\n  const list = byIssue[n].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));\n  const last = list[list.length - 1];\n  if (!(last.body || '').startsWith('<!-- factory')) out.push({ json: { number: Number(n) } });\n}\nreturn out;"
+      },
+      "id": "632da300-7dc4-4c4b-b75f-6cd60fa0fb93",
+      "name": "Find human replies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        608
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 3 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get Ideas issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Refining issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Ready for approval issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ideas issues": {
+      "main": [
+        [
+          {
+            "node": "Keep real issues (Ideas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep real issues (Ideas)": {
+      "main": [
+        [
+          {
+            "node": "Set label Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Refining issues": {
+      "main": [
+        [
+          {
+            "node": "Pick one Refining issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick one Refining issue": {
+      "main": [
+        [
+          {
+            "node": "Get comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments": {
+      "main": [
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build prompt": {
+      "main": [
+        [
+          {
+            "node": "Refine with LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Refine with LLM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refine with LLM": {
+      "main": [
+        [
+          {
+            "node": "Add marker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add marker": {
+      "main": [
+        [
+          {
+            "node": "Post AI comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post AI comment": {
+      "main": [
+        [
+          {
+            "node": "Set label Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ready for approval issues": {
+      "main": [
+        [
+          {
+            "node": "Keep real issues (Ready)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep real issues (Ready)": {
+      "main": [
+        [
+          {
+            "node": "Get comments (Ready)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments (Ready)": {
+      "main": [
+        [
+          {
+            "node": "Find human replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find human replies": {
+      "main": [
+        [
+          {
+            "node": "Set label Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dfeb81a1-1ea2-4647-a8f5-8530a33551fe",
+  "meta": {
+    "instanceId": "f8503b05128d18782780c729609478d0780a12e087ea07e28f428f057c131f0d"
+  },
+  "nodeGroups": [],
+  "id": "wGTxp4OiVd7z0Tjb",
+  "tags": []
+}
