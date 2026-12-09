@@ -9,3 +9,5 @@
 
 ## Factory runs
 (One entry per task: issue, worked on the first run?, questions asked, where I stepped in, AI credits, minutes.)
+
+- #3 Chessboard: worked on the first run, yes. Agent questions: none. I stepped in by editing the AI spec by hand and approving tool prompts. AI credits: 0.86. About 5 minutes for the agent, about 10 for review and the PR.
