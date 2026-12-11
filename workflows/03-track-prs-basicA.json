@@ -1,0 +1,364 @@
+{
+  "name": "03 Track pull requests",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "6d828857-61af-448e-9494-82b7a9dcf631",
+      "name": "Every 3 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-owner",
+              "name": "owner",
+              "value": "EllaCostello",
+              "type": "string"
+            },
+            {
+              "id": "cfg-repo",
+              "name": "repo",
+              "value": "software-factory",
+              "type": "string"
+            },
+            {
+              "id": "cfg-user",
+              "name": "username",
+              "value": "EllaCostello",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b47e8ee-5dce-468a-9b0e-d98095bf170f",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/pulls?state=open&per_page=30' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "f940250c-d2dd-4bfc-85b4-2612b5ccf610",
+      "name": "Get open PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prs = $input.all().map(i => i.json)\n  .filter(p => p.number && p.head && p.head.ref)\n  .map(p => ({ number: p.number, ref: p.head.ref, url: p.html_url }));\nreturn [{ json: { prs } }];"
+      },
+      "id": "d48f1d3c-2ebd-4c98-a531-99f18b389687",
+      "name": "Collect PRs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=30&labels=Building&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "e2823777-5041-4da4-8823-2f644f4a077e",
+      "name": "Get Building issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prs = $('Collect PRs').first().json.prs;\nconst building = new Set($input.all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request).map(i => i.number));\nconst out = [];\nconst seen = new Set();\nfor (const pr of prs) {\n  const m = /^issue-(\\d+)$/.exec(pr.ref);\n  if (!m) continue;\n  const n = Number(m[1]);\n  if (building.has(n) && !seen.has(n)) {\n    seen.add(n);\n    out.push({ json: { number: n, pr: pr.number, url: pr.url } });\n  }\n}\nreturn out;"
+      },
+      "id": "cf6d8bd5-6e18-4089-b108-48ec399d27a5",
+      "name": "Match PRs to Building issues",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Your QA\"]}",
+        "options": {}
+      },
+      "id": "2f42b94a-80b6-4b09-beb6-04c117b82aed",
+      "name": "Set label Your QA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-n8n -->\\nA pull request is open for branch issue-' + $json.number + '. Review it and run it yourself, then merge it or close it. To send it back, comment here and set the label Approved.\\n\\nhttps://github.com/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/pulls?q=is%3Apr+head%3Aissue-' + $json.number }) }}",
+        "options": {}
+      },
+      "id": "3a4d13cb-7e5e-4c4b-9f97-f8f0bedf5946",
+      "name": "Post PR ready comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1104,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=closed&per_page=20&sort=updated&direction=desc&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "7d221cc9-0d84-4c0b-859e-458b3cdfc1d7",
+      "name": "Get closed issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        512
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const states = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building', 'Waiting for you', 'Stuck', 'Your QA'];\nreturn $input.all()\n  .filter(i => i.json.number && !i.json.pull_request)\n  .filter(i => (i.json.labels || []).some(l => states.includes(l.name)))\n  .filter(i => !(i.json.labels || []).some(l => l.name === 'Done'))\n  .map(i => ({ json: { number: i.json.number } }));"
+      },
+      "id": "5d746bd7-e5ec-42c8-805f-1616ffc24543",
+      "name": "Closed issues with a state label",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Done\"]}",
+        "options": {}
+      },
+      "id": "d3530236-8846-46dc-ba57-3a4e67c41588",
+      "name": "Set label Done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        512
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 3 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get open PRs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get closed issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open PRs": {
+      "main": [
+        [
+          {
+            "node": "Collect PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect PRs": {
+      "main": [
+        [
+          {
+            "node": "Get Building issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Building issues": {
+      "main": [
+        [
+          {
+            "node": "Match PRs to Building issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match PRs to Building issues": {
+      "main": [
+        [
+          {
+            "node": "Set label Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label Your QA": {
+      "main": [
+        [
+          {
+            "node": "Post PR ready comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get closed issues": {
+      "main": [
+        [
+          {
+            "node": "Closed issues with a state label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Closed issues with a state label": {
+      "main": [
+        [
+          {
+            "node": "Set label Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "002bc51a-6c19-4c3c-8cc3-1b10eaa4c122",
+  "meta": {
+    "instanceId": "f8503b05128d18782780c729609478d0780a12e087ea07e28f428f057c131f0d"
+  },
+  "nodeGroups": [],
+  "id": "MU3sbDf70OJ9jhG5",
+  "tags": []
+}

@@ -6,6 +6,7 @@
 - Two overlapping workflow runs (scheduled run plus manual run, slow local model) posted two spec comments for the same issue. Fix: poll every 5 minutes and let only one run at a time.
 - Copilot CLI works headless with only `write` allowed. A trivial task cost 0.37 AI credits.
 - Read-only shell commands (for example `git status`) run even when only `write` is allowed. Decision: the runner also passes deny flags for `git push` and `git commit`.
+- Chess README: AI left two open questions that the issue already answered, removed by hand
 
 ## Factory runs
 (One entry per task: issue, worked on the first run?, questions asked, where I stepped in, AI credits, minutes.)
@@ -18,4 +19,13 @@
   3. The first colours had no contrast and looked different depending on the square. I sent it back once, and white pieces are now blue and black pieces red.
   AI credits: 0.77 + 0.61 = 1.38. Agent time: 3 + 2 = 5 minutes.
 
+- Runner test 3.3: tasks 999 and 998 both finished in about 20 s. The runner made the commit "factory: issue N" and the agent made none. Direct deny test in a throwaway folder with git:* allowed: both git commit attempts by the agent were blocked by --deny-tool='shell(git commit)', and the file stayed staged. Credits: 0.35, 0.36 and 0.32.
 
+- #7  Chess README (first run through the full basic B loop)
+- First run OK: yes
+- Questions from the agent: 0
+- Interventions: 1. The AI spec left two open questions that the issue already answered. I replaced them with "None" by hand.
+- Minutes from Approved to pull request: 1-2 mins
+- AI credits: 0.27
+- Outcome: pull request opened by n8n through the runner, reviewed and merged by me. Label went to Done by itself.
+- Notes: none

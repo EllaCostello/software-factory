@@ -1,0 +1,275 @@
+{
+  "name": "02 Start task",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "7b97ef24-2bed-4140-b6ff-f42a9e747747",
+      "name": "Every 3 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-owner",
+              "name": "owner",
+              "value": "EllaCostello",
+              "type": "string"
+            },
+            {
+              "id": "cfg-repo",
+              "name": "repo",
+              "value": "software-factory",
+              "type": "string"
+            },
+            {
+              "id": "cfg-user",
+              "name": "username",
+              "value": "EllaCostello",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bb0c3d7c-2caa-4aa8-a968-975440bd4b12",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=5&labels=Building&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "71d32865-fc23-41fd-a093-fa72ac9808fa",
+      "name": "Get Building issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const busy = $input.all().some(i => i.json.number && !i.json.pull_request);\nreturn busy ? [] : [{ json: { go: true } }];"
+      },
+      "id": "5bed65b7-ef6f-4728-b8bc-9a3c2f8dbf54",
+      "name": "Stop if something is Building",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=10&labels=Approved&sort=created&direction=asc&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "0f957409-b526-40d8-a1bf-833c7b1e33e2",
+      "name": "Get Approved issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const real = $input.all().filter(i => i.json.number && !i.json.pull_request);\nif (!real.length) return [];\nconst issue = real[0].json;\nreturn [{ json: { number: issue.number, title: issue.title } }];"
+      },
+      "id": "e17efc6d-8bad-42ab-9522-52fe7e3eaba7",
+      "name": "Pick oldest Approved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Building\"]}",
+        "options": {}
+      },
+      "id": "d0acb478-f359-4d3a-b285-10e2adf3b056",
+      "name": "Set label Building",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-n8n -->\\nBuilding on branch issue-' + $json.number + '.\\n\\nBasic A: start the coding agent by hand on this branch, with the issue as its input. When you open the pull request, this label moves to Your QA by itself.' }) }}",
+        "options": {}
+      },
+      "id": "c08dab07-7a2e-4e25-8892-adf68ca760d2",
+      "name": "Post building comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1552,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 3 minutes": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get Building issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Building issues": {
+      "main": [
+        [
+          {
+            "node": "Stop if something is Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop if something is Building": {
+      "main": [
+        [
+          {
+            "node": "Get Approved issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Approved issues": {
+      "main": [
+        [
+          {
+            "node": "Pick oldest Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick oldest Approved": {
+      "main": [
+        [
+          {
+            "node": "Set label Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label Building": {
+      "main": [
+        [
+          {
+            "node": "Post building comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "88fad672-8164-420a-b6fd-345c6041afe5",
+  "meta": {
+    "instanceId": "f8503b05128d18782780c729609478d0780a12e087ea07e28f428f057c131f0d"
+  },
+  "nodeGroups": [],
+  "id": "wwyKdTTwIhOIeCej",
+  "tags": []
+}

@@ -12,13 +12,13 @@
           ]
         }
       },
-      "id": "6d828857-61af-448e-9494-82b7a9dcf631",
+      "id": "1293e157-7d46-4c89-b38e-f58024c921e5",
       "name": "Every 3 minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         -448,
-        256
+        464
       ]
     },
     {
@@ -47,13 +47,13 @@
         },
         "options": {}
       },
-      "id": "6b47e8ee-5dce-468a-9b0e-d98095bf170f",
+      "id": "4c38cf70-e557-4cac-9938-410430b517f3",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
         -224,
-        256
+        464
       ]
     },
     {
@@ -63,7 +63,7 @@
         "nodeCredentialType": "githubApi",
         "options": {}
       },
-      "id": "f940250c-d2dd-4bfc-85b4-2612b5ccf610",
+      "id": "4ca41b7e-555a-434a-ab3a-873b7d970150",
       "name": "Get open PRs",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -83,7 +83,7 @@
       "parameters": {
         "jsCode": "const prs = $input.all().map(i => i.json)\n  .filter(p => p.number && p.head && p.head.ref)\n  .map(p => ({ number: p.number, ref: p.head.ref, url: p.html_url }));\nreturn [{ json: { prs } }];"
       },
-      "id": "d48f1d3c-2ebd-4c98-a531-99f18b389687",
+      "id": "c991a4be-6e08-4fd4-b419-7f50472dbc52",
       "name": "Collect PRs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,7 +99,7 @@
         "nodeCredentialType": "githubApi",
         "options": {}
       },
-      "id": "e2823777-5041-4da4-8823-2f644f4a077e",
+      "id": "881060a6-9877-4319-8a9e-7ec128e5edc3",
       "name": "Get Building issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -119,7 +119,7 @@
       "parameters": {
         "jsCode": "const prs = $('Collect PRs').first().json.prs;\nconst building = new Set($input.all().map(i => i.json)\n  .filter(i => i.number && !i.pull_request).map(i => i.number));\nconst out = [];\nconst seen = new Set();\nfor (const pr of prs) {\n  const m = /^issue-(\\d+)$/.exec(pr.ref);\n  if (!m) continue;\n  const n = Number(m[1]);\n  if (building.has(n) && !seen.has(n)) {\n    seen.add(n);\n    out.push({ json: { number: n, pr: pr.number, url: pr.url } });\n  }\n}\nreturn out;"
       },
-      "id": "cf6d8bd5-6e18-4089-b108-48ec399d27a5",
+      "id": "004d734f-70f1-428c-b09f-f3aa0767e164",
       "name": "Match PRs to Building issues",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -139,7 +139,7 @@
         "jsonBody": "{\"labels\":[\"Your QA\"]}",
         "options": {}
       },
-      "id": "2f42b94a-80b6-4b09-beb6-04c117b82aed",
+      "id": "e0f32def-3627-4703-9980-30e1db98475f",
       "name": "Set label Your QA",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -165,7 +165,7 @@
         "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-n8n -->\\nA pull request is open for branch issue-' + $json.number + '. Review it and run it yourself, then merge it or close it. To send it back, comment here and set the label Approved.\\n\\nhttps://github.com/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/pulls?q=is%3Apr+head%3Aissue-' + $json.number }) }}",
         "options": {}
       },
-      "id": "3a4d13cb-7e5e-4c4b-9f97-f8f0bedf5946",
+      "id": "1a972e61-b17a-46fa-89d0-f5b08fd2595d",
       "name": "Post PR ready comment",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -187,13 +187,13 @@
         "nodeCredentialType": "githubApi",
         "options": {}
       },
-      "id": "7d221cc9-0d84-4c0b-859e-458b3cdfc1d7",
+      "id": "02c8ca04-fb41-4efb-900d-f0a93b32b9c8",
       "name": "Get closed issues",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         0,
-        512
+        464
       ],
       "credentials": {
         "githubApi": {
@@ -206,13 +206,13 @@
       "parameters": {
         "jsCode": "const states = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building', 'Waiting for you', 'Stuck', 'Your QA'];\nreturn $input.all()\n  .filter(i => i.json.number && !i.json.pull_request)\n  .filter(i => (i.json.labels || []).some(l => states.includes(l.name)))\n  .filter(i => !(i.json.labels || []).some(l => l.name === 'Done'))\n  .map(i => ({ json: { number: i.json.number } }));"
       },
-      "id": "5d746bd7-e5ec-42c8-805f-1616ffc24543",
+      "id": "b6b1ed5a-2967-43c0-9f40-22be71ee7c66",
       "name": "Closed issues with a state label",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         224,
-        512
+        464
       ]
     },
     {
@@ -226,13 +226,111 @@
         "jsonBody": "{\"labels\":[\"Done\"]}",
         "options": {}
       },
-      "id": "d3530236-8846-46dc-ba57-3a4e67c41588",
+      "id": "63d71e61-6393-431d-8d93-3c25b793c0e3",
       "name": "Set label Done",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         448,
-        512
+        464
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues?state=open&per_page=10&labels=Waiting%20for%20you&creator=' + $('Config').first().json.username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "71c45994-a26c-4eb4-ba61-90dca1e99833",
+      "name": "Get Waiting for you issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        912
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(i => i.json.number && !i.json.pull_request)\n  .map(i => ({ json: { number: i.json.number } }));"
+      },
+      "id": "bddddc63-025b-4f22-be0d-b65e6ca47e61",
+      "name": "Keep real issues (Waiting)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number + '/comments?per_page=100' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "id": "7ec05700-cd42-45b1-bc24-f029c249ac22",
+      "name": "Get comments (Waiting)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        912
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const waiting = $('Keep real issues (Waiting)').all().map(i => i.json.number);\nconst latest = {};\nfor (const it of $input.all()) {\n  const c = it.json;\n  if (typeof c.body !== 'string' || !c.issue_url) continue;\n  const n = Number(c.issue_url.split('/').pop());\n  if (!latest[n] || new Date(c.created_at) > new Date(latest[n].created_at)) latest[n] = c;\n}\nconst out = [];\nfor (const n of waiting) {\n  const c = latest[n];\n  if (!c) continue;\n  if (/<!--\\s*factory-/.test(c.body)) continue;\n  out.push({ json: { number: n } });\n}\nreturn out;"
+      },
+      "id": "871d61a0-3088-4524-961c-ce7207ce4064",
+      "name": "Find human answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Approved\"]}",
+        "options": {}
+      },
+      "id": "a6623acc-1209-46d8-9693-3bd1ee343678",
+      "name": "Set label Approved",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        912
       ],
       "credentials": {
         "githubApi": {
@@ -265,6 +363,11 @@
           },
           {
             "node": "Get closed issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Waiting for you issues",
             "type": "main",
             "index": 0
           }
@@ -347,18 +450,62 @@
           }
         ]
       ]
+    },
+    "Get Waiting for you issues": {
+      "main": [
+        [
+          {
+            "node": "Keep real issues (Waiting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep real issues (Waiting)": {
+      "main": [
+        [
+          {
+            "node": "Get comments (Waiting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get comments (Waiting)": {
+      "main": [
+        [
+          {
+            "node": "Find human answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find human answers": {
+      "main": [
+        [
+          {
+            "node": "Set label Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "002bc51a-6c19-4c3c-8cc3-1b10eaa4c122",
+  "versionId": "397a6082-f8fe-4cbe-a542-3affbd319710",
   "meta": {
     "instanceId": "f8503b05128d18782780c729609478d0780a12e087ea07e28f428f057c131f0d"
   },
   "nodeGroups": [],
-  "id": "MU3sbDf70OJ9jhG5",
+  "id": "adYS9WM97RkeN9qz",
   "tags": []
 }

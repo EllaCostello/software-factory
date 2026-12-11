@@ -1,0 +1,573 @@
+{
+  "name": "04 Collect results",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "d12a7474-19ff-412e-bfcb-3f71cd75694e",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -896,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-owner",
+              "name": "owner",
+              "value": "EllaCostello",
+              "type": "string"
+            },
+            {
+              "id": "cfg-repo",
+              "name": "repo",
+              "value": "software-factory",
+              "type": "string"
+            },
+            {
+              "id": "cfg-user",
+              "name": "username",
+              "value": "EllaCostello",
+              "type": "string"
+            },
+            {
+              "id": "cfg-runner",
+              "name": "runnerUrl",
+              "value": "http://host.docker.internal:8000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "39f656d3-1a14-420d-a9d0-c310e9e4c5de",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.runnerUrl + '/results' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "b8b06d5c-9cb9-4965-a0b1-e21c9786b984",
+      "name": "Get results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -464,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcUMXLrUjDiU49Rw",
+          "name": "Runner token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const real = $input.all().filter(i => i.json.issue && i.json.status);\nreturn real.length ? [real[0]] : [];"
+      },
+      "id": "18b6f2df-dbc0-48a6-b26e-4f73ee9b7e53",
+      "name": "Pick first result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.status === 'done');"
+      },
+      "id": "8c9c6df0-90d8-43be-bfbf-b339a7107138",
+      "name": "Results: done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.status === 'question');"
+      },
+      "id": "ac1352e8-50aa-4137-9239-e93e9cc7b58b",
+      "name": "Results: question",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.status === 'stuck');"
+      },
+      "id": "b66750b4-8df0-47bc-a58a-3d4b3363a2ea",
+      "name": "Results: stuck",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/pulls' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $('Pick first result').first().json.title || ('Issue #' + $('Pick first result').first().json.issue), head: $('Pick first result').first().json.branch || ('issue-' + $('Pick first result').first().json.issue), base: 'main', body: 'Closes #' + $('Pick first result').first().json.issue + '\\n\\n' + ($('Pick first result').first().json.message || '') + '\\n\\nEnd of the agent output:\\n\\n```\\n' + ($('Pick first result').first().json.output_tail || '') + '\\n```' }) }}",
+        "options": {}
+      },
+      "id": "344c3403-a53e-49a2-8afa-c30469839305",
+      "name": "Open pull request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Your QA\"]}",
+        "options": {}
+      },
+      "id": "5affa000-5c5e-4542-b637-a087ffbdf848",
+      "name": "Set label Your QA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-n8n -->\\nThe agent finished. The work is on branch ' + ($('Pick first result').first().json.branch || ('issue-' + $('Pick first result').first().json.issue)) + '. Pull request: ' + 'https://github.com/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/pulls?q=is%3Apr+head%3A' + ($('Pick first result').first().json.branch || ('issue-' + $('Pick first result').first().json.issue)) + '\\n\\nReview it and run it yourself, then merge it or close it. To send it back, comment here and set the label Approved.' }) }}",
+        "options": {}
+      },
+      "id": "cd5ae70a-5822-46ed-b2bd-0e8e9b856538",
+      "name": "Post pull request comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runnerUrl + '/ack/' + $('Pick first result').first().json.issue }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "57640124-2f8e-4ef9-ae87-217016fa0837",
+      "name": "Ack result (done)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcUMXLrUjDiU49Rw",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Waiting for you\"]}",
+        "options": {}
+      },
+      "id": "f782ac92-dd3d-4023-b7d9-682ba6bb35a2",
+      "name": "Set label Waiting for you",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-agent -->\\nThe agent has a question:\\n\\n' + ($('Pick first result').first().json.message || '') + '\\n\\nAnswer in a comment. n8n then sets Approved again, and the agent starts over with your answer.' }) }}",
+        "options": {}
+      },
+      "id": "73c6b532-20ef-4c98-8143-1cf59a3d15d3",
+      "name": "Post question comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runnerUrl + '/ack/' + $('Pick first result').first().json.issue }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "9941d63c-859b-47dc-a0b7-5dc84f5a75c5",
+      "name": "Ack result (question)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcUMXLrUjDiU49Rw",
+          "name": "Runner token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"labels\":[\"Stuck\"]}",
+        "options": {}
+      },
+      "id": "8b61769f-418d-458f-9302-cb824640a990",
+      "name": "Set label Stuck",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        608
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Config').first().json.owner + '/' + $('Config').first().json.repo + '/issues/' + $('Pick first result').first().json.issue + '/comments' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: '<!-- factory-n8n -->\\nThe agent is stuck: ' + ($('Pick first result').first().json.message || 'no reason given') + '\\n\\nEnd of its output:\\n\\n```\\n' + ($('Pick first result').first().json.output_tail || '') + '\\n```\\n\\nTo try again, set the label Approved. To drop it, close the issue.' }) }}",
+        "options": {}
+      },
+      "id": "3f9728a7-42c2-42b3-819a-dd74a148b0dd",
+      "name": "Post stuck comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        608
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "E6a0lGcPIaf5rfbE",
+          "name": "SoftwareFactory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.runnerUrl + '/ack/' + $('Pick first result').first().json.issue }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "d8054d29-26d9-4b3d-93de-840d0a1a7e1f",
+      "name": "Ack result (stuck)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        608
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lcUMXLrUjDiU49Rw",
+          "name": "Runner token"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get results": {
+      "main": [
+        [
+          {
+            "node": "Pick first result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick first result": {
+      "main": [
+        [
+          {
+            "node": "Results: done",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Results: question",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Results: stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Results: done": {
+      "main": [
+        [
+          {
+            "node": "Open pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open pull request": {
+      "main": [
+        [
+          {
+            "node": "Set label Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label Your QA": {
+      "main": [
+        [
+          {
+            "node": "Post pull request comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post pull request comment": {
+      "main": [
+        [
+          {
+            "node": "Ack result (done)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Results: question": {
+      "main": [
+        [
+          {
+            "node": "Set label Waiting for you",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label Waiting for you": {
+      "main": [
+        [
+          {
+            "node": "Post question comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post question comment": {
+      "main": [
+        [
+          {
+            "node": "Ack result (question)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Results: stuck": {
+      "main": [
+        [
+          {
+            "node": "Set label Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set label Stuck": {
+      "main": [
+        [
+          {
+            "node": "Post stuck comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post stuck comment": {
+      "main": [
+        [
+          {
+            "node": "Ack result (stuck)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "26ea2dc7-f49e-4a29-8732-da635208c103",
+  "meta": {
+    "instanceId": "f8503b05128d18782780c729609478d0780a12e087ea07e28f428f057c131f0d"
+  },
+  "nodeGroups": [],
+  "id": "ilbgICkyTLoYhLro",
+  "tags": []
+}
