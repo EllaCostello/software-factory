@@ -1,0 +1,8 @@
+{
+  "command": "copilot",
+  "args": ["-p", "{prompt}"],
+  "allow_tools": ["write", "shell(pytest)"],
+  "deny_tools": ["shell(git push)", "shell(git commit)"],
+  "allow_tool_args": ["--allow-tool={tool}"],
+  "deny_tool_args": ["--deny-tool={tool}"]
+}

@@ -1,3 +1,7 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
+
+runner/work/
+runner/results/
+__pycache__/
