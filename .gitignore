@@ -5,3 +5,5 @@ __pycache__/
 runner/work/
 runner/results/
 __pycache__/
+
+game.dat
