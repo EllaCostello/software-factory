@@ -7,6 +7,8 @@
 - Copilot CLI works headless with only `write` allowed. A trivial task cost 0.37 AI credits.
 - Read-only shell commands (for example `git status`) run even when only `write` is allowed. Decision: the runner also passes deny flags for `git push` and `git commit`.
 - Chess README: AI left two open questions that the issue already answered, removed by hand
+- Save and load: AI invented file name and trigger, criteria vague, open question about format was left in on purpose to test the question path." The agent wanted a specification about what the file format should be, since it had an open question originally. 
+- Save and load: the agent seemed stuck after i answered the open question, second time of building. After 10 minutes the label had not changed.
 
 ## Factory runs
 (One entry per task: issue, worked on the first run?, questions asked, where I stepped in, AI credits, minutes.)
