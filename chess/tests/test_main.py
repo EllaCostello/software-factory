@@ -38,6 +38,30 @@ def test_move_transfers_piece_and_alternates_turn():
     assert board.turn == "black"
 
 
+def test_save_and_load_restore_board_and_turn(tmp_path):
+    filename = tmp_path / "game.dat"
+    board = ChessBoard()
+    board.move("e2", "e4")
+    board.save(filename)
+
+    loaded_board = ChessBoard.load(filename)
+
+    assert loaded_board.squares == board.squares
+    assert loaded_board.turn == "black"
+
+
+def test_load_rejects_invalid_saved_game(tmp_path):
+    filename = tmp_path / "game.dat"
+    filename.write_text('{"squares": [], "turn": "white"}', encoding="utf-8")
+
+    try:
+        ChessBoard.load(filename)
+    except ValueError as error:
+        assert str(error) == "Invalid saved game"
+    else:
+        raise AssertionError("Expected an invalid saved game to fail")
+
+
 def test_wrong_color_cannot_move_and_turn_does_not_change():
     board = ChessBoard()
 
@@ -67,6 +91,25 @@ def test_cli_prints_updated_board_after_move(monkeypatch, capsys):
     assert "4 . . . . P . . ." in output
     assert prompts[0].startswith("White to move")
     assert prompts[1].startswith("Black to move")
+
+
+def test_cli_saves_and_loads_game_on_commands(monkeypatch, capsys, tmp_path):
+    commands = iter(["e2 e4", "save", "e7 e5", "load", "quit"])
+    prompts = []
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(commands)
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    play()
+
+    output = strip_ansi(capsys.readouterr().out)
+    assert (tmp_path / "game.dat").exists()
+    assert "Game saved to game.dat" in output
+    assert prompts[-1].startswith("Black to move")
 
 
 def test_board_uses_different_square_and_piece_colours():
