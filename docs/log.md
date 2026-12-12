@@ -8,7 +8,7 @@
 - Read-only shell commands (for example `git status`) run even when only `write` is allowed. Decision: the runner also passes deny flags for `git push` and `git commit`.
 - Chess README: AI left two open questions that the issue already answered, removed by hand
 - Save and load: AI invented file name and trigger, criteria vague, open question about format was left in on purpose to test the question path." The agent wanted a specification about what the file format should be, since it had an open question originally. 
-- Save and load: the agent seemed stuck after i answered the open question, second time of building. After 10 minutes the label had not changed.
+- Save and load: the agent seemed stuck after i answered the open question, second time of building. After 20 minutes the label had not changed, turns out a stale ack file was stalling the process.
 
 ## Factory runs
 (One entry per task: issue, worked on the first run?, questions asked, where I stepped in, AI credits, minutes.)
@@ -24,10 +24,31 @@
 - Runner test 3.3: tasks 999 and 998 both finished in about 20 s. The runner made the commit "factory: issue N" and the agent made none. Direct deny test in a throwaway folder with git:* allowed: both git commit attempts by the agent were blocked by --deny-tool='shell(git commit)', and the file stayed staged. Credits: 0.35, 0.36 and 0.32.
 
 - #7  Chess README (first run through the full basic B loop)
-- First run OK: yes
-- Questions from the agent: 0
-- Interventions: 1. The AI spec left two open questions that the issue already answered. I replaced them with "None" by hand.
-- Minutes from Approved to pull request: 1-2 mins
-- AI credits: 0.27
-- Outcome: pull request opened by n8n through the runner, reviewed and merged by me. Label went to Done by itself.
-- Notes: none
+  - First run OK: yes
+  - Questions from the agent: 0
+  - Interventions: 1. The AI spec left two open questions that the issue already answered. I replaced them with "None" by hand.
+  - Minutes from Approved to pull request: 1-2 mins
+  - AI credits: 0.27
+  - Outcome: pull request opened by n8n through the runner, reviewed and merged by me. Label went to Done by itself.
+  - Notes: none
+
+- #9 Save and load a game: 
+  - First run OK: no
+  - Questions from the agent: 1, what format game.dat should have
+  - Interventions: 2 
+    #1 - (planned) answered the open question on formatting of save file
+    #2 - (unplanned) deleted the stale ack file by hand(runner bug)
+  - Minutes from Approved to pull request: 26 m
+  - AI credits: 0.4 (build run only)
+  - Outcome: pull request opened by n8n through the runner, reviewed and tested in issue branch by me and merged by me. Issue is done
+  - Notes: After answering the open question and n8n set label from waiting for you -> approved -> building, the issue seemed stuck for about 20 minutes. Testing and analyzing the issue showed that there was ack bug in the runner, running rm on the issues ack file made the process unstuck and the PR was made only seconds after.
+
+
+// template
+  - First run OK: 
+  - Questions from the agent: 
+  - Interventions: 
+  - Minutes from Approved to pull request:
+  - AI credits:
+  - Outcome: 
+  - Notes:
