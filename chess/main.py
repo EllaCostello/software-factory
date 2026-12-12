@@ -1,5 +1,9 @@
+import json
+
 FILES = "abcdefgh"
 EMPTY = "."
+PIECES = frozenset("pnbrqkPNBRQK.")
+GAME_FILE = "game.dat"
 
 # ANSI background colours for chess squares.
 LIGHT_SQUARE = "\033[48;5;250m"
@@ -25,6 +29,41 @@ class ChessBoard:
             list("RNBQKBNR"),
         ]
         self.turn = "white"
+
+    def save(self, filename=GAME_FILE):
+        with open(filename, "w", encoding="utf-8") as game_file:
+            json.dump({"squares": self.squares, "turn": self.turn}, game_file)
+
+    @classmethod
+    def load(cls, filename=GAME_FILE):
+        with open(filename, encoding="utf-8") as game_file:
+            state = json.load(game_file)
+
+        if not isinstance(state, dict):
+            raise ValueError("Invalid saved game")
+        squares = state.get("squares")
+        turn = state.get("turn")
+        if (
+            not isinstance(squares, list)
+            or len(squares) != 8
+            or any(
+                not isinstance(row, list)
+                or len(row) != 8
+                or any(
+                    not isinstance(piece, str) or piece not in PIECES
+                    for piece in row
+                )
+                for row in squares
+            )
+            or not isinstance(turn, str)
+            or turn not in {"white", "black"}
+        ):
+            raise ValueError("Invalid saved game")
+
+        board = cls()
+        board.squares = squares
+        board.turn = turn
+        return board
 
     def move(self, start, destination):
         start_row, start_column = self._coordinates(start)
@@ -87,6 +126,24 @@ def play():
 
         if command.strip().lower() in {"q", "quit", "exit"}:
             break
+
+        command = command.strip().lower()
+        if command == "save":
+            try:
+                board.save()
+            except OSError as error:
+                print(f"Could not save game: {error}")
+            else:
+                print(f"Game saved to {GAME_FILE}")
+            continue
+        if command == "load":
+            try:
+                board = ChessBoard.load()
+            except (OSError, json.JSONDecodeError, ValueError) as error:
+                print(f"Could not load game: {error}")
+            else:
+                print(board)
+            continue
 
         try:
             start, destination = command.split()
