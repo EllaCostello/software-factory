@@ -43,6 +43,14 @@
   - Outcome: pull request opened by n8n through the runner, reviewed and tested in issue branch by me and merged by me. Issue is done
   - Notes: After answering the open question and n8n set label from waiting for you -> approved -> building, the issue seemed stuck for about 20 minutes. Testing and analyzing the issue showed that there was ack bug in the runner, running rm on the issues ack file made the process unstuck and the PR was made only seconds after.
 
+- #11 Chess help command
+  - First run OK: yes
+  - Questions from the agent: 0
+  - Interventions: 1 (rewrote the AI spec by hand before approving)
+  - Minutes from Approved to pull request: 7 m
+  - AI credits: 0.41
+  - Outcome: merged; typing help in the game prints one line each for a move, save, load, help and quit; pytest passes
+  - Notes: The AI spec turned the typed in-game command into a command-line argument (python chess/main.py help), added a third criterion that made no sense, and asked two open questions that were not needed. I replaced it with my own spec.
 
 // template
   - First run OK: 
