@@ -93,6 +93,31 @@ def test_cli_prints_updated_board_after_move(monkeypatch, capsys):
     assert prompts[1].startswith("Black to move")
 
 
+def test_cli_help_lists_commands_without_changing_turn(monkeypatch, capsys):
+    commands = iter(["help", "quit"])
+    prompts = []
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(commands)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    play()
+
+    output = strip_ansi(capsys.readouterr().out)
+    help_lines = output.splitlines()[-5:]
+    assert help_lines == [
+        "Move: enter two squares (e.g. e2 e4)",
+        "save: save the game",
+        "load: load a saved game",
+        "help: show this help",
+        "quit: exit the game",
+    ]
+    assert prompts[0].startswith("White to move")
+    assert prompts[1].startswith("White to move")
+
+
 def test_cli_saves_and_loads_game_on_commands(monkeypatch, capsys, tmp_path):
     commands = iter(["e2 e4", "save", "e7 e5", "load", "quit"])
     prompts = []
