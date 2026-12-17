@@ -52,11 +52,3 @@
   - Outcome: merged; typing help in the game prints one line each for a move, save, load, help and quit; pytest passes
   - Notes: The AI spec turned the typed in-game command into a command-line argument (python chess/main.py help), added a third criterion that made no sense, and asked two open questions that were not needed. I replaced it with my own spec.
 
-// template
-  - First run OK: 
-  - Questions from the agent: 
-  - Interventions: 
-  - Minutes from Approved to pull request:
-  - AI credits:
-  - Outcome: 
-  - Notes:
