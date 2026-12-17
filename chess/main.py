@@ -128,6 +128,13 @@ def play():
             break
 
         command = command.strip().lower()
+        if command == "help":
+            print("Move: enter two squares (e.g. e2 e4)")
+            print("save: save the game")
+            print("load: load a saved game")
+            print("help: show this help")
+            print("quit: exit the game")
+            continue
         if command == "save":
             try:
                 board.save()
